@@ -639,7 +639,11 @@ export function renderReview(plan: ContentPlan, status?: string, snapshot: Sourc
     out += `## New Delivery Team profile for ${data.name}\n\n`
     out += `- Role — ${data.role}\n- Organisation — ${data.organisation}\n`
     out += `- Workstreams — ${workstreams.join(', ')}\n- Photo — ${photo?.filename ?? data.photo}\n`
+    out += `- Profile URL (admin only) — ${data.profileUrl ?? 'none'}\n`
     if (aliases?.length) out += `- Names checked for existing records — ${aliases.join(', ')}\n`
+    out += data.bio
+      ? `\nBiography, shown in full in the card's dialog:\n\n> ${data.bio}\n`
+      : '\nNo biography: the card has no dialog.\n'
     out += '\n'
   }
   for (const c of plan.changes.filter(renamedSlug)) {

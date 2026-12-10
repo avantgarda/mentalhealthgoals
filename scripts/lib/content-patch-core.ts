@@ -32,6 +32,10 @@ export type PersonCreation = {
     group: 'delivery'
     workstreams: number[]
     photo: string | number
+    /** Reviewed plain text for the biography dialog. Omitted means blank. */
+    bio?: string
+    /** An HTTPS institutional profile, kept in the admin for reference. */
+    profileUrl?: string
   }
 }
 /** A file the run uploads to Media before it changes any record. */
@@ -91,6 +95,16 @@ const isPlanRelative = (path: string) =>
 
 const textField = (value: unknown): value is string =>
   typeof value === 'string' && Boolean(value.trim()) && !/^__(PARTNER|MEDIA)_/.test(value)
+
+const httpsUrl = (value: unknown): boolean => {
+  if (typeof value !== 'string' || value !== value.trim()) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
 
 const positiveId = (id: unknown): id is number =>
   typeof id === 'number' && Number.isSafeInteger(id) && id > 0
@@ -330,11 +344,23 @@ export function validatePlan(value: unknown): ContentPlan {
       !data ||
       Object.keys(person).some((key) => !['aliases', 'data'].includes(key)) ||
       Object.keys(data).some(
-        (key) => !['name', 'role', 'organisation', 'group', 'workstreams', 'photo'].includes(key),
+        (key) =>
+          ![
+            'name',
+            'role',
+            'organisation',
+            'group',
+            'workstreams',
+            'photo',
+            'bio',
+            'profileUrl',
+          ].includes(key),
       ) ||
       !textField(data.name) ||
       !textField(data.role) ||
       !textField(data.organisation) ||
+      (data.bio !== undefined && (!textField(data.bio) || data.bio !== data.bio.trim())) ||
+      (data.profileUrl !== undefined && !httpsUrl(data.profileUrl)) ||
       data.group !== 'delivery' ||
       !Array.isArray(data.workstreams) ||
       !data.workstreams.length ||
