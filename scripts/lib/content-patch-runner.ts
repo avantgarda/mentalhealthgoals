@@ -91,9 +91,11 @@ export function readPerson(client: CmsClient, person: PersonCreation): Doc | und
   if (result.totalDocs > 1) throw new Error(`Duplicate person records: ${person.data.name}`)
   if (!result.totalDocs) return undefined
   const doc = result.docs?.[0] as Doc | undefined
+  // A declared bio must match exactly, like every other declared field. With
+  // none declared, a record that has one was written by someone else.
   if (
     !doc?.id ||
-    doc.bio ||
+    (person.data.bio === undefined && doc.bio) ||
     Object.entries(person.data).some(([key, value]) => !isDeepStrictEqual(doc[key], value))
   )
     throw new Error(`Existing person differs from reviewed profile: ${person.data.name}`)
