@@ -141,14 +141,24 @@ Use `createPeople` alongside `uploadMedia` in the plan or in the options to
 `workstreams` and `photo` referencing a declared JPEG or PNG. Use optional
 `aliases` for known alternate names. The runner also checks common variants
 with and without Dr or Prof. It rejects name conflicts and verifies that the
-workstreams exist before any writes. These profiles use blank biographies.
-The review includes every name, title, affiliation, workstream and portrait.
+workstreams exist before any writes.
+
+Optional `bio` is the reviewed plain text for the card's biography dialog,
+with no surrounding spaces. Optional `profileUrl` is an HTTPS institutional
+profile; it stays in the admin and is not published. Leave `bio` out only when
+none was supplied; the card then has no dialog. A record found under the name
+must match every declared field, bio included. With no bio declared, a record
+that has one is treated as someone else's edit, and the run stops.
+
+The review includes every name, title, affiliation, workstream, portrait,
+profile address and full biography.
 
 The runner verifies uploaded bytes and alt text, creates the partners, updates
 workstream fields, then creates the Team profiles. A retry reuses matching files
 and records. If another editor creates a matching name during the run, inspect
 the receipt before retrying. The verifier checks the rendered workstream partner
-rows and Team cards. Reversal restores updated fields. Created partners, people
+rows and Team cards, including each declared biography in its card's dialog.
+Reversal restores updated fields. Created partners, people
 and files remain in the CMS. For a partial apply, use the receipt to determine
 what landed before choosing how to recover.
 

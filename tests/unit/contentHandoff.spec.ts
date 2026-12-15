@@ -192,6 +192,8 @@ describe('single-command CMS handoff', () => {
         group: 'delivery',
         workstreams: [30],
         photo: photo.reference,
+        bio: 'Coordinates the example programme’s partner visits and reporting.',
+        profileUrl: 'https://example.org/people/alex-example',
       },
     }
     const authored = {
@@ -247,6 +249,18 @@ describe('single-command CMS handoff', () => {
     expect(repeated.collections.media).toHaveLength(3)
     expect(repeated.collections.partners).toHaveLength(2)
     expect(repeated.collections.people).toHaveLength(2)
+    // The bio is checked where visitors read it, not only in the API.
+    put({ ...repeated, hideBios: true })
+    const unrendered = f.run(['--verify-only'], input)
+    expect(unrendered.status).not.toBe(0)
+    expect(unrendered.stdout).toContain('FAIL Team profile and headshot — Alex Example')
+    // An editor's later change to the reviewed bio is never taken as this profile.
+    repeated.collections.people[1].bio = 'Rewritten by an editor.'
+    put(repeated)
+    const changedBio = apply()
+    expect(changedBio.status).not.toBe(0)
+    expect(changedBio.stderr).toContain('Existing person differs from reviewed profile')
+    repeated.collections.people[1].bio = person.data.bio
     repeated.collections.media.find(({ id }: { id: number }) => id === 78).alt = 'Wrong alt'
     put(repeated)
     const changedAlt = apply()

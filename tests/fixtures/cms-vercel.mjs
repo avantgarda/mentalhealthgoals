@@ -238,7 +238,7 @@ if (args.includes('api')) {
             .filter((doc) => doc.group === 'delivery')
             .map(
               (doc) =>
-                `<li id="${doc.name.toLowerCase().replaceAll(' ', '-')}">${image(doc.photo)}<span data-person-name="true">${doc.name}</span><p>${doc.role}</p><p>${doc.organisation}</p></li>`,
+                `<li id="${doc.name.toLowerCase().replaceAll(' ', '-')}">${image(doc.photo)}<span data-person-name="true">${doc.name}</span><p>${doc.role}</p><p>${doc.organisation}</p>${doc.bio && !state.hideBios ? `<dialog><p>${doc.bio}</p></dialog>` : ''}</li>`,
             )
             .join('')
         : ''
