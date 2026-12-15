@@ -1,6 +1,9 @@
 name: Reconcile Neon preview branches
 
-# Safety net for cleanup-neon-branch.yml.
+# Safety net for cleanup-neon-branch.yml, and the usual cleanup for
+# Dependabot's branches: that workflow cannot read the Neon key in runs
+# Dependabot causes, and auto-merged PRs start no run there at all. Only a
+# Dependabot PR that a person merges or closes is cleaned up there.
 #
 # Event-driven cleanup can always miss: a run fails, an event does not fire,
 # a branch is deleted outside GitHub, or Vercel creates a preview branch for
@@ -20,9 +23,12 @@ name: Reconcile Neon preview branches
 
 on:
   schedule:
-    # Mondays 08:00 UTC — an hour after Dependabot opens its weekly PRs, so a
-    # leak from that batch is cleared within the week rather than accumulating.
-    - cron: '0 8 * * 1'
+    # Daily at 08:00 UTC. Weekly was enough while the PR-close path also
+    # cleaned up Dependabot's branches. Now that this job does most of that,
+    # a daily run keeps a busy week's merged and superseded branches
+    # from building up towards the cap. A run with nothing to do takes
+    # seconds.
+    - cron: '0 8 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
