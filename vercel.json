@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in dependabot/*) exit 0;; *) exit 1;; esac",
+  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in dependabot/npm_and_yarn/payload-*) exit 1;; dependabot/*) exit 0;; *) exit 1;; esac",
   "git": {
     "deploymentEnabled": {
       "main": false
