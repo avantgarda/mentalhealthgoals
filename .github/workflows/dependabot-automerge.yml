@@ -28,20 +28,33 @@ name: Dependabot auto-merge
 # The merge itself is pushed with GITHUB_TOKEN, and GitHub starts no workflows
 # for pushes made with that token — so CI, and with it the production deploy,
 # does not run on the merge commit. deploy-catch-up.yml covers that gap.
+#
+# `pull_request`, not `pull_request_target`: GitHub now blocks
+# `pull_request_target` in public repositories by default, and every run of
+# this workflow failed to start from 7 December 2026 until the switch. This is
+# the trigger GitHub's own Dependabot auto-merge example uses. A run Dependabot
+# starts gets a read-only token and Dependabot's secrets only, and is treated
+# like a fork PR; the `permissions` block below is what lets it queue the
+# merge and post a comment. It needs no other secret.
 
-on: pull_request_target
+on: pull_request
 
-permissions: {}
+# Workflow-level rather than job-level, as in GitHub's documented example: it
+# is the form GitHub documents for raising a Dependabot run's token. There is
+# one job, so the scope is the same.
+permissions:
+  contents: write
+  pull-requests: write
 
 jobs:
   automerge:
-    # Belt and braces: the event is restricted to Dependabot's own PRs before
-    # any job runs, so pull_request_target can never execute on a fork PR.
-    if: github.actor == 'dependabot[bot]'
+    # Only Dependabot's own PRs, and only events Dependabot itself caused. A
+    # human pushing to a Dependabot branch, or anyone else's PR, skips the job.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
       - name: Read what Dependabot is proposing
         id: meta
@@ -66,9 +79,9 @@ jobs:
 
       # Metadata reaches the shell through the environment rather than being
       # interpolated into the script. It is Dependabot's own output and this job
-      # already refuses to run for anyone else, but a `pull_request_target` job
-      # holding write permissions is the wrong place to expand untrusted-ish
-      # text into a command line.
+      # already refuses to run for anyone else, but a job holding write
+      # permissions is the wrong place to expand untrusted-ish text into a
+      # command line.
       - name: Explain why a Payload bump is waiting
         if: steps.meta.outputs.dependency-group == 'payload'
         run: |
