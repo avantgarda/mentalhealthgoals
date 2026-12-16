@@ -401,6 +401,61 @@ describe('files a plan uploads', () => {
   })
 })
 
+describe('Delivery Team profiles a plan creates', () => {
+  const photo = {
+    reference: '__MEDIA_PHOTO__',
+    file: 'files/example-person.jpg',
+    filename: 'example-person.jpg',
+    alt: 'Alex Example',
+    mimeType: 'image/jpeg',
+    filesize: 1_500,
+    sha256: 'b'.repeat(64),
+  }
+  const profile = (overrides: Record<string, unknown> = {}) => ({
+    version: 1,
+    name: 'Invented Team profile',
+    changes: [],
+    uploadMedia: [photo],
+    createPeople: [
+      {
+        data: {
+          name: 'Alex Example',
+          role: 'Project Officer',
+          organisation: 'Example University',
+          group: 'delivery',
+          workstreams: [30],
+          photo: photo.reference,
+          ...overrides,
+        },
+      },
+    ],
+  })
+
+  it('accepts a reviewed bio and an HTTPS profile address, and nothing looser', () => {
+    expect(validatePlan(profile())).toBeTruthy()
+    expect(
+      validatePlan(
+        profile({
+          bio: 'Coordinates the example programme’s partner visits.',
+          profileUrl: 'https://example.org/people/alex-example',
+        }),
+      ),
+    ).toBeTruthy()
+    for (const bio of ['', ' ', ' Leading space.', 'Trailing space. ', 42, '__MEDIA_PHOTO__'])
+      expect(() => validatePlan(profile({ bio }))).toThrow(/person creation/)
+    for (const profileUrl of [
+      '',
+      'http://example.org/people/alex-example',
+      'https://user:secret@example.org/',
+      'example.org/people/alex-example',
+      ' https://example.org/',
+    ])
+      expect(() => validatePlan(profile({ profileUrl }))).toThrow(/person creation/)
+    expect(() => validatePlan(profile({ order: 1 }))).toThrow(/person creation/)
+    expect(() => validatePlan(profile({ group: 'leadership' }))).toThrow(/person creation/)
+  })
+})
+
 describe('isUnpublishedDraft', () => {
   it('stops on an unpublished draft, whatever the collection is called', () => {
     // Pages and Posts both keep drafts; the check must not name either of them.

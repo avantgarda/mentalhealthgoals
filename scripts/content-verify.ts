@@ -138,7 +138,7 @@ try {
     const page = client.page('/people')
     const cards = tags(page.html, 'li')
     for (const person of plan.createPeople) {
-      const { name, role, organisation, photo } = person.data
+      const { name, role, organisation, photo, bio } = person.data
       const matches = cards.filter((card) => attr(card.split('>')[0], 'id') === personAnchor(name))
       const card = matches[0] ?? ''
       const renderedName = card.match(/<span data-person-name[^>]*>([\s\S]*?)<\/span>/)?.[1]
@@ -152,6 +152,8 @@ try {
         visibleText(renderedName ?? '') === name &&
         tags(card, 'p').some((p) => visibleText(p).trim() === role) &&
         tags(card, 'p').some((p) => visibleText(p).trim() === organisation) &&
+        // The biography is page content in the card's dialog, not data behind a click.
+        (bio === undefined || tags(card, 'p').some((p) => visibleText(p).trim() === bio)) &&
         !!file &&
         showsImage(card, file, alt)
       results.push({ path: '/people', person: name, id: doc?.id, photo, ok })
