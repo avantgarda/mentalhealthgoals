@@ -232,13 +232,33 @@ before sending artwork to print.
    Vercel shows. Leave the Resend email records and the nameservers alone.
 
 **How production deploys.** Vercel's Git integration is switched off for `main` in
-`vercel.json`; every other branch still gets a preview on push. Production is deployed by the
+`vercel.json`; other branches get a preview on push, with the Dependabot exception below. Production is deployed by the
 last job of `.github/workflows/ci.yml`, once every other job has passed on `main`, through a
 Vercel deploy hook (the `VERCEL_DEPLOY_HOOK_URL` repository secret). One merge never starts
 that run: Dependabot's auto-merge is pushed with the Actions token, which starts no workflows,
 so `deploy-catch-up.yml` checks `main` hourly and starts CI for any commit that never got a
 run — and because the deploy is part of that run, it deploys too. To deploy `main` by hand:
 `gh workflow run ci.yml --ref main`.
+
+**Dependabot previews.** `ignoreCommand` in `vercel.json` skips Vercel builds for `dependabot/*`
+branches. A batch of Dependabot PRs once used up Neon's preview-branch limit, and CI already
+covers routine updates. The exception is the Payload group (`dependabot/npm_and_yarn/payload-*`):
+it is never auto-merged, it needs a person to check `/admin` on its preview, and it is a single
+PR. A skipped build still shows as a green "Vercel" check on the PR, so open the preview before
+trusting it.
+
+To preview any other Dependabot update, such as a major version, push its commit under another
+branch name with an empty commit on top. Vercel does not rebuild a commit it has already skipped,
+whatever the branch is called.
+
+```bash
+git fetch origin
+sha=$(git rev-parse origin/<dependabot-branch>)
+git push origin "$(git commit-tree "$sha^{tree}" -p "$sha" -m 'Preview a Dependabot update'):refs/heads/check/<name>"
+```
+
+Merge the Dependabot PR itself, then delete the `check/` branch; that also removes its preview
+database.
 
 ## Useful scripts
 
